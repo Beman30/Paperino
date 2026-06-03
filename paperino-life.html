@@ -2,779 +2,743 @@
 <html lang="it">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Vita da Papero</title>
   <style>
-    /* === STILE GENERALE === */
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
 
     body {
       background: #1a1a2e;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: flex-start;
       min-height: 100vh;
       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
       color: #fff;
-      padding: 10px;
+      padding: 8px;
+      overflow-x: hidden;
     }
 
-    /* === TITOLO === */
     h1 {
-      font-size: 2rem;
+      font-size: clamp(1.1rem, 5vw, 1.9rem);
       color: #ffd700;
       text-shadow: 2px 2px 8px #ff8c00;
-      margin-bottom: 10px;
+      margin-bottom: 6px;
       letter-spacing: 2px;
     }
 
-    /* === BARRA DELLE STATISTICHE === */
     #stats {
       display: flex;
-      gap: 20px;
-      margin-bottom: 10px;
-      background: rgba(255, 255, 255, 0.1);
-      padding: 8px 20px;
+      gap: clamp(10px, 4vw, 24px);
+      margin-bottom: 7px;
+      background: rgba(255,255,255,0.1);
+      padding: 6px clamp(12px,4vw,22px);
       border-radius: 20px;
-      border: 2px solid rgba(255, 215, 0, 0.4);
+      border: 2px solid rgba(255,215,0,0.4);
+      width: 100%;
+      max-width: 560px;
+      justify-content: center;
     }
 
-    /* Ogni singola statistica */
-    .stat {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      font-size: 0.85rem;
-    }
-
-    .stat-label {
-      color: #aaa;
-      font-size: 0.7rem;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-    }
-
-    .stat-value {
-      font-size: 1.1rem;
-      font-weight: bold;
-    }
-
-    /* Colori diversi per ogni stat */
-    .stat-money .stat-value  { color: #ffd700; }
+    .stat { display: flex; flex-direction: column; align-items: center; }
+    .stat-label { color: #aaa; font-size: 0.62rem; text-transform: uppercase; letter-spacing: 1px; }
+    .stat-value { font-size: 1rem; font-weight: bold; }
+    .stat-money  .stat-value { color: #ffd700; }
     .stat-energy .stat-value { color: #7ec8e3; }
-    .stat-happy .stat-value  { color: #ff69b4; }
-
-    /* === BARRA PROGRESSO SOTTO LE STAT === */
-    .stat-bar-bg {
-      width: 80px;
-      height: 6px;
-      background: rgba(255,255,255,0.2);
-      border-radius: 3px;
-      margin-top: 3px;
-    }
-
-    .stat-bar-fill {
-      height: 100%;
-      border-radius: 3px;
-      transition: width 0.3s ease;
-    }
-
+    .stat-happy  .stat-value { color: #ff69b4; }
+    .stat-bar-bg { width: 68px; height: 5px; background: rgba(255,255,255,0.2); border-radius: 3px; margin-top: 3px; }
+    .stat-bar-fill { height: 100%; border-radius: 3px; transition: width 0.3s ease; }
     .stat-money  .stat-bar-fill { background: #ffd700; }
     .stat-energy .stat-bar-fill { background: #7ec8e3; }
     .stat-happy  .stat-bar-fill { background: #ff69b4; }
 
-    /* === IL CANVAS (la mappa del gioco) === */
+    #canvas-wrapper { width: 100%; max-width: 560px; }
+
     #gameCanvas {
-      border: 3px solid rgba(255, 215, 0, 0.6);
+      display: block;
+      width: 100%;
+      height: auto;
+      border: 3px solid rgba(255,215,0,0.6);
       border-radius: 8px;
-      cursor: none; /* nasconde il cursore del mouse */
-      box-shadow: 0 0 30px rgba(255, 215, 0, 0.2);
+      box-shadow: 0 0 30px rgba(255,215,0,0.2);
+      touch-action: none;
     }
 
-    /* === RIQUADRO DEL MESSAGGIO === */
     #message-box {
-      margin-top: 10px;
-      background: rgba(0, 0, 0, 0.7);
+      margin-top: 7px;
+      background: rgba(0,0,0,0.7);
       border: 2px solid #ffd700;
       border-radius: 12px;
-      padding: 10px 20px;
+      padding: 8px 14px;
+      width: 100%;
       max-width: 560px;
-      min-height: 48px;
+      min-height: 42px;
       text-align: center;
-      font-size: 0.95rem;
-      line-height: 1.5;
+      font-size: 0.88rem;
+      line-height: 1.4;
       color: #ffe;
-      transition: opacity 0.4s;
     }
 
-    /* === ISTRUZIONI IN BASSO === */
+    /* === CONTROLLI TOUCH === */
+    #touch-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      max-width: 560px;
+      padding: 10px 16px 4px;
+    }
+
+    #dpad { position: relative; width: 122px; height: 122px; }
+
+    .dpad-btn {
+      position: absolute;
+      width: 40px; height: 40px;
+      background: rgba(255,255,255,0.13);
+      border: 2px solid rgba(255,255,255,0.32);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 17px;
+      cursor: pointer;
+      user-select: none; -webkit-user-select: none;
+      touch-action: none;
+      transition: background 0.08s, border-color 0.08s;
+    }
+
+    .dpad-btn.pressed { background: rgba(255,215,0,0.38); border-color: #ffd700; }
+
+    .dpad-up    { top: 0;   left: 41px; }
+    .dpad-down  { bottom: 0; left: 41px; }
+    .dpad-left  { top: 41px; left: 0; }
+    .dpad-right { top: 41px; right: 0; }
+    .dpad-mid   {
+      top: 41px; left: 41px;
+      background: rgba(255,255,255,0.06);
+      border-color: rgba(255,255,255,0.12);
+      border-radius: 4px;
+      pointer-events: none;
+    }
+
+    #action-btn {
+      width: 82px; height: 82px;
+      background: rgba(255,215,0,0.18);
+      border: 3px solid rgba(255,215,0,0.65);
+      border-radius: 50%;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      font-size: 11px; font-weight: bold; color: #ffd700;
+      cursor: pointer;
+      user-select: none; -webkit-user-select: none;
+      touch-action: none;
+      gap: 2px;
+      transition: background 0.08s;
+    }
+
+    #action-btn .ae { font-size: 24px; }
+    #action-btn.pressed { background: rgba(255,215,0,0.42); }
+    #action-btn.disabled { opacity: 0.35; }
+
     #controls-hint {
-      margin-top: 8px;
-      font-size: 0.72rem;
-      color: #888;
+      margin-top: 5px;
+      font-size: 0.66rem;
+      color: #666;
       letter-spacing: 1px;
     }
 
-    /* === OVERLAY GAME OVER / WIN === */
+    @media (max-width: 380px) {
+      #controls-hint { display: none; }
+      .stat-bar-bg { width: 52px; }
+    }
+
     #overlay {
       display: none;
-      position: fixed;
-      top: 0; left: 0;
+      position: fixed; top: 0; left: 0;
       width: 100%; height: 100%;
-      background: rgba(0,0,0,0.8);
+      background: rgba(0,0,0,0.85);
       flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      z-index: 99;
+      align-items: center; justify-content: center;
+      z-index: 99; padding: 20px; text-align: center;
     }
 
-    #overlay h2 {
-      font-size: 2.5rem;
-      color: #ffd700;
-      margin-bottom: 15px;
-    }
-
-    #overlay p {
-      font-size: 1.1rem;
-      color: #ccc;
-      margin-bottom: 25px;
-    }
+    #overlay h2 { font-size: 2rem; color: #ffd700; margin-bottom: 12px; }
+    #overlay p  { font-size: 1rem; color: #ccc; margin-bottom: 22px; white-space: pre-line; }
 
     #overlay button {
-      background: #ffd700;
-      color: #000;
-      border: none;
-      padding: 12px 30px;
-      border-radius: 25px;
-      font-size: 1rem;
-      font-weight: bold;
-      cursor: pointer;
-      transition: transform 0.1s;
+      background: #ffd700; color: #000;
+      border: none; padding: 14px 36px;
+      border-radius: 30px; font-size: 1.1rem;
+      font-weight: bold; cursor: pointer;
     }
 
-    #overlay button:hover { transform: scale(1.05); }
+    #overlay button:active { transform: scale(0.96); }
   </style>
 </head>
 <body>
 
-  <h1>🦆 Vita da Papero</h1>
+<h1>🦆 Vita da Papero</h1>
 
-  <!-- Barra delle statistiche -->
-  <div id="stats">
-    <!-- Soldi -->
-    <div class="stat stat-money">
-      <span class="stat-label">💰 Soldi</span>
-      <span class="stat-value" id="money-val">50</span>
-      <div class="stat-bar-bg">
-        <div class="stat-bar-fill" id="money-bar" style="width:50%"></div>
-      </div>
-    </div>
-    <!-- Energia -->
-    <div class="stat stat-energy">
-      <span class="stat-label">⚡ Energia</span>
-      <span class="stat-value" id="energy-val">80</span>
-      <div class="stat-bar-bg">
-        <div class="stat-bar-fill" id="energy-bar" style="width:80%"></div>
-      </div>
-    </div>
-    <!-- Felicità -->
-    <div class="stat stat-happy">
-      <span class="stat-label">💛 Felicità</span>
-      <span class="stat-value" id="happy-val">60</span>
-      <div class="stat-bar-bg">
-        <div class="stat-bar-fill" id="happy-bar" style="width:60%"></div>
-      </div>
-    </div>
+<div id="stats">
+  <div class="stat stat-money">
+    <span class="stat-label">💰 Soldi</span>
+    <span class="stat-value" id="money-val">50</span>
+    <div class="stat-bar-bg"><div class="stat-bar-fill" id="money-bar" style="width:25%"></div></div>
   </div>
+  <div class="stat stat-energy">
+    <span class="stat-label">⚡ Energia</span>
+    <span class="stat-value" id="energy-val">80</span>
+    <div class="stat-bar-bg"><div class="stat-bar-fill" id="energy-bar" style="width:80%"></div></div>
+  </div>
+  <div class="stat stat-happy">
+    <span class="stat-label">💛 Felicità</span>
+    <span class="stat-value" id="happy-val">60</span>
+    <div class="stat-bar-bg"><div class="stat-bar-fill" id="happy-bar" style="width:60%"></div></div>
+  </div>
+</div>
 
-  <!-- Il canvas dove viene disegnato il gioco -->
+<div id="canvas-wrapper">
   <canvas id="gameCanvas" width="560" height="420"></canvas>
+</div>
 
-  <!-- Riquadro dove appaiono i messaggi quando Papero si avvicina a un posto -->
-  <div id="message-box">Usa WASD o le frecce per muovere Papero! 🦆</div>
+<div id="message-box">Usa il joystick / WASD / frecce per muovere Papero! 🦆</div>
 
-  <!-- Suggerimento tasti -->
-  <div id="controls-hint">WASD / ↑↓←→ per muoversi &nbsp;|&nbsp; SPAZIO per interagire</div>
-
-  <!-- Schermata Game Over -->
-  <div id="overlay">
-    <h2 id="overlay-title">Game Over</h2>
-    <p id="overlay-msg">Papero è esaurito!</p>
-    <button onclick="resetGame()">Ricomincia 🦆</button>
+<!-- Controlli touch per cellulare -->
+<div id="touch-controls">
+  <div id="dpad">
+    <div class="dpad-btn dpad-up"    data-key="ArrowUp">▲</div>
+    <div class="dpad-btn dpad-left"  data-key="ArrowLeft">◀</div>
+    <div class="dpad-btn dpad-mid"></div>
+    <div class="dpad-btn dpad-right" data-key="ArrowRight">▶</div>
+    <div class="dpad-btn dpad-down"  data-key="ArrowDown">▼</div>
   </div>
+  <div id="action-btn">
+    <span class="ae">✨</span>
+    <span>AZIONE</span>
+  </div>
+</div>
+
+<div id="controls-hint">WASD / ↑↓←→ per muoversi &nbsp;|&nbsp; SPAZIO per interagire</div>
+
+<div id="overlay">
+  <h2 id="overlay-title">Game Over</h2>
+  <p id="overlay-msg">Papero è esaurito!</p>
+  <button onclick="resetGame()">Ricomincia 🦆</button>
+</div>
 
 <script>
-  // =============================================
-  // SETUP INIZIALE
-  // Qui prendiamo il canvas e prepariamo tutto
-  // =============================================
+  // ===== SETUP CANVAS =====
   const canvas = document.getElementById('gameCanvas');
-  const ctx    = canvas.getContext('2d'); // ctx è lo "strumento" per disegnare
+  const ctx    = canvas.getContext('2d');
+  const W = canvas.width;   // 560
+  const H = canvas.height;  // 420
 
-  // Larghezza e altezza del canvas
-  const W = canvas.width;   // 560 pixel
-  const H = canvas.height;  // 420 pixel
-
-  // =============================================
-  // DEFINIZIONE DEI 4 LUOGHI SULLA MAPPA
-  // Ogni luogo ha: posizione (x,y), dimensioni,
-  // colore, emoji, nome e cosa fa
-  // =============================================
+  // ===== I 4 LUOGHI DELLA CITTÀ =====
   const places = [
     {
-      name:   'Casa',
-      emoji:  '🏠',
-      x: 40, y: 40,
-      w: 110, h: 90,
-      color:  '#8B4513',   // marrone
-      light:  '#d2855a',
-      action: 'rest',      // azione: riposare
-      msg: '🏠 Sei a Casa! Premi SPAZIO per dormire e recuperare energia.'
+      name:'Casa', emoji:'🏠',
+      x:40, y:40, w:110, h:90,
+      color:'#8B4513', light:'#d2855a',
+      action:'rest',
+      msg:'🏠 Sei a Casa! Premi AZIONE per dormire e recuperare energia.'
     },
     {
-      name:   'Zio Moneta',
-      emoji:  '🏦',
-      x: 400, y: 40,
-      w: 120, h: 90,
-      color:  '#2f4f2f',   // verde scuro
-      light:  '#4a7c59',
-      action: 'work',      // azione: lavorare
-      msg: '🏦 Sei dalla Banca di Zio Moneta! Premi SPAZIO per lavorare e guadagnare soldi (ma stai attento all\'energia).'
+      name:'Zio Moneta', emoji:'🏦',
+      x:400, y:40, w:120, h:90,
+      color:'#2f4f2f', light:'#4a7c59',
+      action:'work',
+      msg:'🏦 Sei dalla Banca di Zio Moneta! Premi AZIONE per lavorare e guadagnare soldi.'
     },
     {
-      name:   'Paperella',
-      emoji:  '💝',
-      x: 40, y: 290,
-      w: 110, h: 90,
-      color:  '#8b006b',   // viola/rosa
-      light:  '#cc3399',
-      action: 'love',      // azione: stare con Paperella
-      msg: '💝 Sei da Paperella! Premi SPAZIO per stare insieme e aumentare la felicità. 🥰'
+      name:'Paperella', emoji:'💝',
+      x:40, y:290, w:110, h:90,
+      color:'#8b006b', light:'#cc3399',
+      action:'love',
+      msg:'💝 Sei da Paperella! Premi AZIONE per stare insieme. 🥰'
     },
     {
-      name:   'Parco',
-      emoji:  '🌳',
-      x: 390, y: 280,
-      w: 130, h: 100,
-      color:  '#1a4a1a',   // verde
-      light:  '#2e7d2e',
-      action: 'park',      // azione: passeggiare al parco
-      msg: '🌳 Sei al Parco! Premi SPAZIO per passeggiare. Ti fa stare meglio... ma stanca un po\'.'
+      name:'Parco', emoji:'🌳',
+      x:390, y:280, w:130, h:100,
+      color:'#1a4a1a', light:'#2e7d2e',
+      action:'park',
+      msg:'🌳 Sei al Parco! Premi AZIONE per passeggiare con i QuiQuiQua!'
     }
   ];
 
-  // =============================================
-  // PAPERO - il personaggio principale
-  // =============================================
+  // ===== STATO PAPERO =====
   let papero = {
-    x: W / 2,    // parte al centro della mappa
-    y: H / 2,
-    size: 20,    // raggio del cerchio che lo rappresenta
-    speed: 2.5,  // velocità di movimento in pixel per frame
-    // Statistiche del gioco
-    money:  50,
-    energy: 80,
-    happy:  60,
-    // Direzione in gradi (per disegnare il papero rivolto nel verso giusto)
-    angle: 0,
-    // Animazione del corpo (oscillazione mentre cammina)
-    bobTimer: 0,
+    x: W/2, y: H/2,
+    size: 22,       // raggio del personaggio
+    speed: 2.5,
+    money: 50, energy: 80, happy: 60,
+    angle: 0,       // direzione di movimento in radianti
+    bobTimer: 0,    // per l'animazione del passo
     isMoving: false
   };
 
-  // =============================================
-  // STATO DEL GIOCO
-  // =============================================
+  // ===== STATO GIOCO =====
   let gameState = {
-    running: true,       // il gioco è in corso?
-    nearPlace: null,     // luogo vicino a Papero (null = nessuno)
-    actionCooldown: 0,   // timer per non fare 1000 azioni al secondo
-    messageTimer: 0,     // quanto a lungo mostrare il messaggio attuale
-    particles: []        // lista di "particelle" per effetti visivi
+    running: true,
+    nearPlace: null,
+    actionCooldown: 0,
+    messageTimer: 0,
+    particles: []
   };
 
-  // =============================================
-  // GESTIONE DELLA TASTIERA
-  // Qui teniamo traccia di quali tasti sono premuti
-  // =============================================
+  // ===== TASTIERA =====
   const keys = {};
 
   document.addEventListener('keydown', e => {
     keys[e.key] = true;
-    // Blocchiamo lo scroll della pagina con le frecce
-    if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) {
-      e.preventDefault();
-    }
-    // SPAZIO: esegui l'azione del luogo vicino
+    if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
     if (e.key === ' ' && gameState.nearPlace && gameState.actionCooldown <= 0) {
       doAction(gameState.nearPlace);
     }
   });
+  document.addEventListener('keyup', e => { keys[e.key] = false; });
 
-  document.addEventListener('keyup', e => {
-    keys[e.key] = false;
+  // ===== CONTROLLI TOUCH - D-PAD =====
+  // Ogni bottone del d-pad simula il tasto corrispondente
+  document.querySelectorAll('.dpad-btn[data-key]').forEach(btn => {
+    const k = btn.dataset.key;
+    btn.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      btn.setPointerCapture(e.pointerId); // tiene traccia del dito anche se esce dal bottone
+      keys[k] = true;
+      btn.classList.add('pressed');
+    });
+    const up = e => { keys[k] = false; btn.classList.remove('pressed'); };
+    btn.addEventListener('pointerup',     up);
+    btn.addEventListener('pointercancel', up);
   });
 
-  // =============================================
-  // FUNZIONE: AGGIORNA LO STATO DEL GIOCO
-  // Viene chiamata ~60 volte al secondo
-  // =============================================
+  // Pulsante AZIONE (= tasto Spazio)
+  const actionBtn = document.getElementById('action-btn');
+  actionBtn.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    actionBtn.classList.add('pressed');
+    if (gameState.nearPlace && gameState.actionCooldown <= 0) doAction(gameState.nearPlace);
+  });
+  actionBtn.addEventListener('pointerup',     () => actionBtn.classList.remove('pressed'));
+  actionBtn.addEventListener('pointercancel', () => actionBtn.classList.remove('pressed'));
+
+  // ===== UPDATE: logica di gioco =====
   function update() {
     if (!gameState.running) return;
 
-    // --- Muovi Papero ---
+    // Movimento con tastiera o d-pad
     let dx = 0, dy = 0;
-
-    // Controlla i tasti premuti (sia WASD che frecce)
     if (keys['ArrowLeft']  || keys['a'] || keys['A']) dx -= 1;
     if (keys['ArrowRight'] || keys['d'] || keys['D']) dx += 1;
     if (keys['ArrowUp']    || keys['w'] || keys['W']) dy -= 1;
     if (keys['ArrowDown']  || keys['s'] || keys['S']) dy += 1;
 
-    // Normalizzazione diagonale (evita che andare in diagonale sia più veloce)
-    if (dx !== 0 && dy !== 0) {
-      dx *= 0.707; // 1/√2 ≈ 0.707
-      dy *= 0.707;
-    }
+    // Diagonale: normalizza per non andare più veloce
+    if (dx !== 0 && dy !== 0) { dx *= 0.707; dy *= 0.707; }
 
     papero.isMoving = (dx !== 0 || dy !== 0);
-
-    // Aggiorna l'angolo di direzione del papero
     if (papero.isMoving) {
-      papero.angle = Math.atan2(dy, dx); // direzione in radianti
-      papero.bobTimer += 0.25;           // animazione passo
+      papero.angle = Math.atan2(dy, dx);
+      papero.bobTimer += 0.26;
     }
 
-    // Applica il movimento e tieni Papero dentro i bordi della mappa
+    // Muovi e tieni dentro la mappa
     papero.x = Math.max(papero.size, Math.min(W - papero.size, papero.x + dx * papero.speed));
     papero.y = Math.max(papero.size, Math.min(H - papero.size, papero.y + dy * papero.speed));
 
-    // --- Controlla se Papero è vicino a un luogo ---
+    // Controlla vicinanza ai luoghi (raggio 72px dal centro dell'edificio)
     gameState.nearPlace = null;
-    for (const place of places) {
-      // Centro del luogo
-      const cx = place.x + place.w / 2;
-      const cy = place.y + place.h / 2;
-      const dist = Math.hypot(papero.x - cx, papero.y - cy);
-
-      // Se la distanza è minore di 70 pixel → Papero è vicino
-      if (dist < 70) {
-        gameState.nearPlace = place;
-        break;
+    for (const pl of places) {
+      if (Math.hypot(papero.x - (pl.x + pl.w/2), papero.y - (pl.y + pl.h/2)) < 72) {
+        gameState.nearPlace = pl; break;
       }
     }
 
-    // --- Mostra messaggio del luogo vicino ---
-    if (gameState.nearPlace) {
-      if (gameState.messageTimer <= 0) {
-        showMessage(gameState.nearPlace.msg);
-        gameState.messageTimer = 120; // mostra per 2 secondi (60fps × 2)
-      }
+    // Aggiorna messaggio
+    if (gameState.nearPlace && gameState.messageTimer <= 0) {
+      showMessage(gameState.nearPlace.msg);
+      gameState.messageTimer = 130;
+    } else if (!gameState.nearPlace && gameState.messageTimer <= 0) {
+      showMessage('Usa il joystick / WASD / frecce per muovere Papero! 🦆');
+    }
+
+    // Aggiorna bottone azione: grigio se non puoi fare nulla
+    if (gameState.nearPlace && gameState.actionCooldown <= 0) {
+      actionBtn.classList.remove('disabled');
     } else {
-      if (gameState.messageTimer <= 0) {
-        showMessage('Usa WASD o le frecce per muovere Papero! 🦆');
-      }
+      actionBtn.classList.add('disabled');
     }
 
-    // Decrementa i timer
     if (gameState.actionCooldown > 0) gameState.actionCooldown--;
     if (gameState.messageTimer    > 0) gameState.messageTimer--;
 
-    // --- Aggiorna le particelle (effetti visivi) ---
+    // Aggiorna particelle
     gameState.particles = gameState.particles.filter(p => p.life > 0);
     for (const p of gameState.particles) {
-      p.x    += p.vx;
-      p.y    += p.vy;
-      p.life -= 1;
-      p.vy   += 0.05; // piccola gravità
+      p.x += p.vx; p.y += p.vy; p.vy += 0.05; p.life--;
     }
 
-    // --- Controllo Game Over ---
-    // Se l'energia o la felicità arrivano a 0, il gioco finisce
-    if (papero.energy <= 0) {
-      endGame('😴 Papero è esausto!', 'Aveva bisogno di più riposo...');
-    } else if (papero.happy <= 0) {
-      endGame('😢 Papero è troppo triste!', 'Aveva bisogno di più compagnia...');
-    }
-
-    // Controllo vittoria: se raggiunge 200 soldi!
-    if (papero.money >= 200) {
-      endGame('🎉 Hai vinto!', 'Papero ha guadagnato 200 monete! Zio Moneta è orgoglioso!', true);
-    }
+    // Condizioni di fine gioco
+    if (papero.energy <= 0) endGame('😴 Papero è esausto!', 'Vai a riposare a Casa la prossima volta!');
+    else if (papero.happy <= 0) endGame('😢 Papero è troppo triste!', 'Aveva bisogno di più amore da Paperella...');
+    else if (papero.money >= 200) endGame('🎉 Hai vinto!', 'Papero ha guadagnato 200 monete!\nZio Moneta è orgoglioso!', true);
   }
 
-  // =============================================
-  // FUNZIONE: AZIONI (cosa succede quando si preme SPAZIO)
-  // =============================================
+  // ===== AZIONI =====
   function doAction(place) {
-    // Imposta un cooldown: aspetta 90 frame (~1.5 secondi) prima di fare un'altra azione
     gameState.actionCooldown = 90;
-
+    const cx = place.x + place.w/2, cy = place.y + place.h/2;
     switch (place.action) {
-      // 🏠 CASA: recupera energia
-      case 'rest':
-        const energyGain = Math.min(30, 100 - papero.energy);
+      case 'rest': {
+        const g = Math.min(30, 100 - papero.energy);
         papero.energy = Math.min(100, papero.energy + 30);
-        showMessage(`🛏️ Papero ha dormito! +${Math.min(30, 100 - papero.energy + energyGain)} energia. Ora è riposato! ⚡`);
-        spawnParticles(place.x + place.w/2, place.y + place.h/2, '#7ec8e3', '⚡', 6);
+        showMessage(`🛏️ Papero ha dormito! +${g} energia. Zzz... ⚡`);
+        spawnFx(cx, cy, '⚡', 6);
         break;
-
-      // 🏦 BANCA: guadagna soldi, perde energia
-      case 'work':
-        if (papero.energy < 15) {
-          showMessage('😓 Papero è troppo stanco per lavorare! Vai prima a riposare a Casa.');
-        } else {
-          const earned = Math.floor(Math.random() * 15) + 10; // tra 10 e 24 monete
-          papero.money  = Math.min(200, papero.money + earned);
-          papero.energy = Math.max(0,   papero.energy - 20);
-          showMessage(`💼 Papero ha lavorato duro! +${earned} monete 💰, -20 energia ⚡. Zio Moneta è soddisfatto!`);
-          spawnParticles(place.x + place.w/2, place.y + place.h/2, '#ffd700', '💰', 8);
-        }
+      }
+      case 'work': {
+        if (papero.energy < 15) { showMessage('😓 Troppo stanco! Vai a dormire a Casa prima.'); return; }
+        const e = Math.floor(Math.random()*15) + 10;
+        papero.money  = Math.min(200, papero.money + e);
+        papero.energy = Math.max(0, papero.energy - 20);
+        showMessage(`💼 Papero ha lavorato! +${e} monete 💰  −20 energia ⚡`);
+        spawnFx(cx, cy, '💰', 8);
         break;
-
-      // 💝 PAPERELLA: aumenta felicità
-      case 'love':
-        const happyGain = Math.min(25, 100 - papero.happy);
+      }
+      case 'love': {
+        const g = Math.min(25, 100 - papero.happy);
         papero.happy = Math.min(100, papero.happy + 25);
-        showMessage(`💕 Papero ha trascorso del tempo con Paperella! +${Math.min(25, 100 - papero.happy + happyGain)} felicità. Che coppia adorabile!`);
-        spawnParticles(place.x + place.w/2, place.y + place.h/2, '#ff69b4', '💕', 8);
+        showMessage(`💕 Con Paperella! +${g} felicità. Che bella coppia! 🥰`);
+        spawnFx(cx, cy, '💕', 8);
         break;
-
-      // 🌳 PARCO: felicità +10, energia -5
-      case 'park':
-        if (papero.energy < 10) {
-          showMessage('😓 Papero è troppo stanco anche solo per passeggiare!');
-        } else {
-          papero.happy  = Math.min(100, papero.happy  + 10);
-          papero.energy = Math.max(0,   papero.energy -  5);
-          showMessage('🌳 Papero ha fatto una bella passeggiata! +10 felicità 💛, -5 energia ⚡. I QuiQuiQua giocano nelle vicinanze!');
-          spawnParticles(place.x + place.w/2, place.y + place.h/2, '#90ee90', '🌿', 6);
-        }
+      }
+      case 'park': {
+        if (papero.energy < 10) { showMessage('😓 Troppo stanco anche per passeggiare!'); return; }
+        papero.happy  = Math.min(100, papero.happy + 10);
+        papero.energy = Math.max(0, papero.energy - 5);
+        showMessage('🌳 Bella passeggiata! +10 felicità 💛  −5 energia ⚡');
+        spawnFx(cx, cy, '🌿', 6);
         break;
+      }
     }
-
-    // Aggiorna subito il pannello delle statistiche in HTML
     updateStatsUI();
   }
 
-  // =============================================
-  // FUNZIONE: AGGIORNA IL PANNELLO STATISTICHE
-  // Aggiorna i numeri e le barre colorate in cima
-  // =============================================
-  function updateStatsUI() {
-    // Aggiorna i valori testuali
-    document.getElementById('money-val').textContent  = papero.money;
-    document.getElementById('energy-val').textContent = papero.energy;
-    document.getElementById('happy-val').textContent  = papero.happy;
-
-    // Aggiorna le barre (la percentuale sul massimo di 100 / 200 per soldi)
-    document.getElementById('money-bar').style.width  = (papero.money  / 200 * 100) + '%';
-    document.getElementById('energy-bar').style.width = papero.energy  + '%';
-    document.getElementById('happy-bar').style.width  = papero.happy   + '%';
-  }
-
-  // =============================================
-  // FUNZIONE: MOSTRA UN MESSAGGIO
-  // =============================================
-  function showMessage(text) {
-    document.getElementById('message-box').textContent = text;
-    gameState.messageTimer = 180; // resetta il timer
-  }
-
-  // =============================================
-  // FUNZIONE: CREA PARTICELLE (effetti visivi divertenti)
-  // Le particelle volano verso l'alto quando fai un'azione
-  // =============================================
-  function spawnParticles(x, y, color, emoji, count) {
-    for (let i = 0; i < count; i++) {
+  // ===== PARTICELLE (effetti visivi) =====
+  function spawnFx(x, y, emoji, n) {
+    for (let i = 0; i < n; i++) {
       gameState.particles.push({
         x, y,
-        vx:    (Math.random() - 0.5) * 4, // velocità orizzontale casuale
-        vy:    -(Math.random() * 3 + 1),  // velocità verticale (verso l'alto)
-        color,
+        vx: (Math.random()-0.5)*4,
+        vy: -(Math.random()*3+1),
         emoji,
-        life:  50 + Math.floor(Math.random() * 30), // durata in frame
-        size:  12 + Math.floor(Math.random() * 8)
+        life: 50 + Math.random()*30 | 0,
+        size: 12 + Math.random()*8 | 0
       });
     }
   }
 
-  // =============================================
-  // FUNZIONE: FINE DEL GIOCO
-  // =============================================
-  function endGame(title, msg, win = false) {
+  // ===== UI STATS =====
+  function updateStatsUI() {
+    document.getElementById('money-val').textContent  = papero.money;
+    document.getElementById('energy-val').textContent = papero.energy;
+    document.getElementById('happy-val').textContent  = papero.happy;
+    document.getElementById('money-bar').style.width  = (papero.money/200*100)+'%';
+    document.getElementById('energy-bar').style.width = papero.energy+'%';
+    document.getElementById('happy-bar').style.width  = papero.happy+'%';
+  }
+
+  function showMessage(t) {
+    document.getElementById('message-box').textContent = t;
+    gameState.messageTimer = 180;
+  }
+
+  // ===== FINE GIOCO =====
+  function endGame(title, msg, win=false) {
     gameState.running = false;
-    const overlay = document.getElementById('overlay');
     document.getElementById('overlay-title').textContent = title;
     document.getElementById('overlay-msg').textContent   = msg;
-    overlay.style.background = win
-      ? 'rgba(0, 80, 0, 0.85)'    // verde per vittoria
-      : 'rgba(80, 0, 0, 0.85)';   // rosso per sconfitta
-    overlay.style.display = 'flex';
+    const ov = document.getElementById('overlay');
+    ov.style.background = win ? 'rgba(0,60,0,0.88)' : 'rgba(60,0,0,0.88)';
+    ov.style.display = 'flex';
   }
 
-  // =============================================
-  // FUNZIONE: RICOMINCIA IL GIOCO
-  // =============================================
   function resetGame() {
-    papero.x      = W / 2;
-    papero.y      = H / 2;
-    papero.money  = 50;
-    papero.energy = 80;
-    papero.happy  = 60;
-    papero.bobTimer = 0;
-    gameState.running       = true;
-    gameState.nearPlace     = null;
-    gameState.actionCooldown = 0;
-    gameState.messageTimer  = 0;
-    gameState.particles     = [];
+    Object.assign(papero, {x:W/2, y:H/2, money:50, energy:80, happy:60, bobTimer:0, angle:0});
+    Object.assign(gameState, {running:true, nearPlace:null, actionCooldown:0, messageTimer:0, particles:[]});
     document.getElementById('overlay').style.display = 'none';
     updateStatsUI();
-    showMessage('Usa WASD o le frecce per muovere Papero! 🦆');
+    showMessage('Usa il joystick / WASD / frecce per muovere Papero! 🦆');
   }
 
-  // =============================================
-  // FUNZIONE: DISEGNA IL GIOCO
-  // Tutto quello che si vede sullo schermo viene
-  // "dipinto" qui, 60 volte al secondo
-  // =============================================
+  // ===== DISEGNO MAPPA =====
   function draw() {
-
-    // --- 1. Sfondo: erba ---
-    // Colore base dell'erba
+    // Sfondo erba
     ctx.fillStyle = '#2d5a27';
     ctx.fillRect(0, 0, W, H);
 
-    // Aggiungi texture semplice: piccoli quadratini più chiari
+    // Texture a scacchi (erba chiara/scura)
     ctx.fillStyle = 'rgba(255,255,255,0.03)';
-    for (let gx = 0; gx < W; gx += 20) {
-      for (let gy = 0; gy < H; gy += 20) {
-        if ((gx + gy) % 40 === 0) ctx.fillRect(gx, gy, 20, 20);
-      }
-    }
+    for (let gx=0; gx<W; gx+=20) for (let gy=0; gy<H; gy+=20)
+      if ((gx+gy)%40===0) ctx.fillRect(gx,gy,20,20);
 
-    // --- 2. Strade tra i luoghi (semplici rettangoli beige) ---
+    // Strade
     ctx.fillStyle = '#8B7355';
-    // Strada orizzontale centrale
-    ctx.fillRect(0, H/2 - 18, W, 36);
-    // Strada verticale centrale
-    ctx.fillRect(W/2 - 18, 0, 36, H);
-
-    // Linee tratteggiata bianche sulla strada (simulano la mezzeria)
-    ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+    ctx.fillRect(0, H/2-18, W, 36);
+    ctx.fillRect(W/2-18, 0, 36, H);
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
     ctx.lineWidth = 2;
-    ctx.setLineDash([15, 15]);
+    ctx.setLineDash([15,15]);
     ctx.beginPath();
-    ctx.moveTo(0, H/2); ctx.lineTo(W, H/2);
-    ctx.moveTo(W/2, 0); ctx.lineTo(W/2, H);
+    ctx.moveTo(0,H/2); ctx.lineTo(W,H/2);
+    ctx.moveTo(W/2,0); ctx.lineTo(W/2,H);
     ctx.stroke();
-    ctx.setLineDash([]); // resetta il tratteggio
+    ctx.setLineDash([]);
 
-    // --- 3. Disegna i 4 luoghi ---
-    for (const place of places) {
-      const isNear = (gameState.nearPlace === place); // Papero è vicino?
-
-      // Ombra del palazzo
-      ctx.fillStyle = 'rgba(0,0,0,0.3)';
-      ctx.fillRect(place.x + 6, place.y + 6, place.w, place.h);
-
-      // Sfondo del palazzo
-      ctx.fillStyle = place.color;
-      ctx.fillRect(place.x, place.y, place.w, place.h);
-
-      // Facciata più chiara (metà superiore)
-      ctx.fillStyle = place.light;
-      ctx.fillRect(place.x, place.y, place.w, place.h * 0.55);
-
-      // Bordo del palazzo
-      ctx.strokeStyle = isNear ? '#ffd700' : 'rgba(255,255,255,0.3)';
-      ctx.lineWidth   = isNear ? 3 : 1.5;
-      ctx.strokeRect(place.x, place.y, place.w, place.h);
-
-      // Finestre simulate (piccoli rettangoli gialli)
-      ctx.fillStyle = 'rgba(255, 255, 150, 0.6)';
-      const winY = place.y + 12;
-      for (let wi = 0; wi < 3; wi++) {
-        ctx.fillRect(place.x + 12 + wi * 32, winY, 18, 14);
-      }
-
-      // Porta (rettangolo scuro in basso al centro)
+    // Edifici
+    for (const pl of places) {
+      const near = (gameState.nearPlace === pl);
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.fillRect(pl.x+6, pl.y+6, pl.w, pl.h);
+      ctx.fillStyle = pl.color;
+      ctx.fillRect(pl.x, pl.y, pl.w, pl.h);
+      ctx.fillStyle = pl.light;
+      ctx.fillRect(pl.x, pl.y, pl.w, pl.h*0.55);
+      ctx.strokeStyle = near ? '#ffd700' : 'rgba(255,255,255,0.3)';
+      ctx.lineWidth   = near ? 3 : 1.5;
+      ctx.strokeRect(pl.x, pl.y, pl.w, pl.h);
+      // Finestre
+      ctx.fillStyle = 'rgba(255,255,150,0.6)';
+      for (let wi=0; wi<3; wi++) ctx.fillRect(pl.x+12+wi*32, pl.y+12, 18,14);
+      // Porta
       ctx.fillStyle = '#3a1a00';
-      ctx.fillRect(place.x + place.w/2 - 10, place.y + place.h - 25, 20, 25);
-
-      // Emoji grande del luogo
-      ctx.font = '28px serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(place.emoji, place.x + place.w/2, place.y + place.h/2 + 10);
-
-      // Nome del luogo sotto
-      ctx.font = 'bold 11px Segoe UI';
-      ctx.fillStyle = isNear ? '#ffd700' : '#fff';
-      ctx.textAlign = 'center';
-      ctx.shadowColor = 'black';
-      ctx.shadowBlur  = 4;
-      ctx.fillText(place.name, place.x + place.w/2, place.y + place.h + 14);
-      ctx.shadowBlur = 0;
-
-      // Se Papero è vicino: mostra "SPAZIO" pulsante
-      if (isNear) {
-        const pulse = Math.sin(Date.now() / 250) * 0.5 + 0.5; // valore 0-1 oscillante
-        ctx.globalAlpha = 0.6 + pulse * 0.4;
-        ctx.fillStyle   = '#ffd700';
-        ctx.font        = 'bold 10px Segoe UI';
-        ctx.fillText('[SPAZIO]', place.x + place.w/2, place.y + place.h + 28);
-        ctx.globalAlpha = 1;
+      ctx.fillRect(pl.x+pl.w/2-10, pl.y+pl.h-25, 20, 25);
+      // Emoji
+      ctx.font='28px serif'; ctx.textAlign='center';
+      ctx.fillText(pl.emoji, pl.x+pl.w/2, pl.y+pl.h/2+10);
+      // Nome
+      ctx.font='bold 11px Segoe UI';
+      ctx.fillStyle = near ? '#ffd700' : '#fff';
+      ctx.shadowColor='black'; ctx.shadowBlur=4;
+      ctx.fillText(pl.name, pl.x+pl.w/2, pl.y+pl.h+14);
+      ctx.shadowBlur=0;
+      // Hint pulsante
+      if (near) {
+        const pulse = Math.sin(Date.now()/240)*0.5+0.5;
+        ctx.globalAlpha = 0.55+pulse*0.45;
+        ctx.fillStyle='#ffd700'; ctx.font='bold 10px Segoe UI';
+        ctx.fillText('[AZIONE]', pl.x+pl.w/2, pl.y+pl.h+28);
+        ctx.globalAlpha=1;
       }
     }
 
-    // --- 4. Disegna le particelle (effetti visivi) ---
+    // Particelle
     for (const p of gameState.particles) {
-      ctx.globalAlpha = p.life / 80;
-      ctx.font        = p.size + 'px serif';
-      ctx.textAlign   = 'center';
+      ctx.globalAlpha = p.life/80;
+      ctx.font = p.size+'px serif';
+      ctx.textAlign='center';
       ctx.fillText(p.emoji, p.x, p.y);
     }
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha=1;
 
-    // --- 5. Disegna Papero ---
     drawPapero();
-
-    // --- 6. Mini-mappa in basso a destra ---
     drawMiniMap();
   }
 
-  // =============================================
-  // FUNZIONE: DISEGNA PAPERO
-  // Papero è fatto di cerchi e semplici forme
-  // =============================================
+  // ===== DISEGNO PAPERO (stile Paperino / Donald Duck) =====
+  // Vista top-down: vediamo il cappello marinaro, la testa bianca,
+  // il becco arancione largo e piatto, gli occhi blu, il papillon rosso
   function drawPapero() {
-    const x = papero.x;
-    const y = papero.y;
-    const s = papero.size;
-    // Oscillazione del corpo mentre cammina (effetto "bob")
-    const bob = papero.isMoving ? Math.sin(papero.bobTimer) * 2 : 0;
+    const x   = papero.x;
+    const y   = papero.y;
+    const s   = papero.size;          // 22px
+    const a   = papero.angle;
+    const bob = papero.isMoving ? Math.sin(papero.bobTimer)*2.5 : 0;
 
-    ctx.save(); // salva lo stato del canvas
-    ctx.translate(x, y + bob); // sposta l'origine al centro di Papero
-
-    // Ombra a terra
-    ctx.fillStyle = 'rgba(0,0,0,0.25)';
-    ctx.beginPath();
-    ctx.ellipse(0, s * 0.9, s * 0.8, s * 0.3, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Corpo (cerchio giallo)
-    ctx.fillStyle = '#FFD700';
-    ctx.beginPath();
-    ctx.arc(0, 0, s, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#b8960c';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    // Testa (cerchio più piccolo, in direzione del movimento)
-    const headDist = s * 0.7;
-    const headX = Math.cos(papero.angle) * headDist;
-    const headY = Math.sin(papero.angle) * headDist;
-    ctx.fillStyle = '#FFD700';
-    ctx.beginPath();
-    ctx.arc(headX, headY, s * 0.55, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#b8960c';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    // Becco (trapezio arancione, davanti alla testa)
-    const beakDist = headDist + s * 0.45;
     ctx.save();
-    ctx.translate(headX, headY);
-    ctx.rotate(papero.angle);
+    ctx.translate(x, y+bob);
+
+    // --- Ombra ---
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.beginPath();
+    ctx.ellipse(0, s*0.94, s*0.82, s*0.27, 0, 0, Math.PI*2);
+    ctx.fill();
+
+    // --- Corpo: piume bianche con marinara blu ---
+    // Corpo bianco
+    ctx.fillStyle = '#f4f4ee';
+    ctx.beginPath(); ctx.arc(0,0,s,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='#ccc'; ctx.lineWidth=1; ctx.stroke();
+
+    // Colletto/marinara blu-navy (settore frontale del corpo)
+    ctx.fillStyle = '#1a4a8a';
+    ctx.beginPath();
+    ctx.moveTo(0,0);
+    ctx.arc(0,0,s*0.84, a-1.05, a+1.05);
+    ctx.closePath(); ctx.fill();
+
+    // Riga bianca del colletto (V bianco tipico di Donald)
+    ctx.strokeStyle='#fff'; ctx.lineWidth=2;
+    ctx.beginPath();
+    ctx.arc(0,0,s*0.84, a-0.78, a+0.78);
+    ctx.stroke();
+
+    // --- Testa ---
+    const hd  = s*0.7;               // distanza testa dal centro corpo
+    const hx  = Math.cos(a)*hd;
+    const hy  = Math.sin(a)*hd;
+    const hr  = s*0.6;               // raggio testa
+
+    // Piume bianche della testa
+    ctx.fillStyle = '#f8f8f2';
+    ctx.beginPath(); ctx.arc(hx,hy,hr,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='#ddd'; ctx.lineWidth=0.7; ctx.stroke();
+
+    // --- Becco ---
+    // Il becco di Paperino è largo, piatto e arancione
+    // Ruotiamo il sistema nella direzione del movimento
+    ctx.save();
+    ctx.translate(hx,hy);
+    ctx.rotate(a);
+
+    const bl = hr*1.3;   // lunghezza becco
+    const bw = hr*0.42;  // semi-larghezza
+
+    // Metà superiore del becco (più bombata)
     ctx.fillStyle = '#FF8C00';
     ctx.beginPath();
-    ctx.moveTo(s * 0.35, -4);
-    ctx.lineTo(s * 0.75,  0);
-    ctx.lineTo(s * 0.35,  4);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
+    ctx.moveTo(hr*0.28, -bw*0.18);
+    ctx.bezierCurveTo(hr*0.65, -bw*0.55, hr+bl*0.5, -bw*0.85, hr+bl, -bw*0.22);
+    ctx.bezierCurveTo(hr+bl*1.04, 0, hr+bl*1.04, 0, hr+bl, bw*0.12);
+    ctx.bezierCurveTo(hr+bl*0.5,  bw*0.32, hr*0.65, bw*0.18, hr*0.28, bw*0.18);
+    ctx.closePath(); ctx.fill();
 
-    // Occhio (puntino nero)
-    const eyeAngle = papero.angle - 0.4; // leggermente sopra il centro
-    const eyeX = headX + Math.cos(eyeAngle) * s * 0.3;
-    const eyeY = headY + Math.sin(eyeAngle) * s * 0.3;
-    ctx.fillStyle = '#000';
+    // Linea divisoria (sopra/sotto del becco)
+    ctx.strokeStyle='#cc6500'; ctx.lineWidth=1.3;
     ctx.beginPath();
-    ctx.arc(eyeX, eyeY, 2.5, 0, Math.PI * 2);
-    ctx.fill();
-    // Riflesso dell'occhio (punto bianco piccolo)
-    ctx.fillStyle = '#fff';
+    ctx.moveTo(hr*0.32, 0);
+    ctx.bezierCurveTo(hr+bl*0.4, bw*0.2, hr+bl*0.8, bw*0.1, hr+bl, 0);
+    ctx.stroke();
+
+    // Narice (piccolo ovale)
+    ctx.fillStyle='#cc6500';
     ctx.beginPath();
-    ctx.arc(eyeX + 0.8, eyeY - 0.8, 1, 0, Math.PI * 2);
+    ctx.ellipse(hr+bl*0.28, -bw*0.32, 2, 1.4, -0.3, 0, Math.PI*2);
     ctx.fill();
 
-    ctx.restore(); // ripristina lo stato del canvas
+    ctx.restore(); // fine rotazione becco
+
+    // --- Occhio ---
+    // L'occhio di Paperino è blu (caratteristica distintiva!)
+    const ea  = a - 0.52;
+    const ex  = hx + Math.cos(ea)*hr*0.44;
+    const ey  = hy + Math.sin(ea)*hr*0.44;
+
+    // Bianco
+    ctx.fillStyle='#fff';
+    ctx.beginPath(); ctx.arc(ex,ey,4.2,0,Math.PI*2); ctx.fill();
+    // Iride blu
+    ctx.fillStyle='#1a3a80';
+    ctx.beginPath(); ctx.arc(ex+Math.cos(a)*1.1,ey+Math.sin(a)*1.1, 2.6, 0,Math.PI*2); ctx.fill();
+    // Pupilla
+    ctx.fillStyle='#000';
+    ctx.beginPath(); ctx.arc(ex+Math.cos(a)*1.5,ey+Math.sin(a)*1.5, 1.3, 0,Math.PI*2); ctx.fill();
+    // Riflesso
+    ctx.fillStyle='#fff';
+    ctx.beginPath(); ctx.arc(ex+Math.cos(a)*0.6,ey+Math.sin(a)*0.4-1, 1, 0,Math.PI*2); ctx.fill();
+
+    // --- Cappello marinaro ---
+    // Vista dall'alto: vediamo la corona blu col pompon
+    ctx.save();
+    ctx.translate(hx,hy);
+
+    // Tesa (anello esterno scuro)
+    ctx.fillStyle='#0c1e3c';
+    ctx.beginPath();
+    ctx.ellipse(0, -hr*0.22, hr*0.88, hr*0.23, 0, 0, Math.PI*2);
+    ctx.fill();
+
+    // Corona (parte superiore, blu navy)
+    ctx.fillStyle='#1a4a8a';
+    ctx.beginPath();
+    ctx.ellipse(0, -hr*0.42, hr*0.64, hr*0.46, 0, 0, Math.PI*2);
+    ctx.fill();
+
+    // Fascia rossa (striscia caratteristica del cappello di Paperino!)
+    ctx.strokeStyle='#cc1111'; ctx.lineWidth=2.8;
+    ctx.beginPath();
+    ctx.ellipse(0, -hr*0.3, hr*0.74, hr*0.19, 0, 0, Math.PI*2);
+    ctx.stroke();
+
+    // Pompon giallo in cima
+    ctx.fillStyle='#ffd700';
+    ctx.beginPath(); ctx.arc(0, -hr*0.74, hr*0.14, 0, Math.PI*2); ctx.fill();
+
+    ctx.restore(); // fine cappello
+
+    // --- Papillon rosso ---
+    // Paperino porta SEMPRE il suo papillon rosso!
+    // Si trova tra testa e corpo
+    const tx = hx - Math.cos(a)*hr*0.64;
+    const ty = hy - Math.sin(a)*hr*0.64;
+
+    ctx.save();
+    ctx.translate(tx,ty);
+    ctx.rotate(a + Math.PI/2); // perpendicolare alla direzione
+
+    ctx.fillStyle='#cc1111';
+    // Ala sinistra
+    ctx.beginPath();
+    ctx.moveTo(0,0);
+    ctx.bezierCurveTo(-5,-3,-9,-1,-7,2);
+    ctx.bezierCurveTo(-9,4,-5,5,0,0);
+    ctx.fill();
+    // Ala destra
+    ctx.beginPath();
+    ctx.moveTo(0,0);
+    ctx.bezierCurveTo(5,-3,9,-1,7,2);
+    ctx.bezierCurveTo(9,4,5,5,0,0);
+    ctx.fill();
+    // Nodo centrale
+    ctx.fillStyle='#880000';
+    ctx.beginPath(); ctx.arc(0,1.5,2.5,0,Math.PI*2); ctx.fill();
+
+    ctx.restore(); // fine papillon
+    ctx.restore(); // fine Papero
   }
 
-  // =============================================
-  // FUNZIONE: MINI-MAPPA (in basso a destra)
-  // Mostra una piccola mappa con la posizione di Papero
-  // =============================================
+  // ===== MINI-MAPPA =====
   function drawMiniMap() {
-    const mw = 90, mh = 70;   // dimensioni mini-mappa
-    const mx = W - mw - 10;   // posizione in alto a destra (era in basso)
-    const my = 10;
-    const scale = mw / W;     // fattore di scala
-
-    // Sfondo semitrasparente
-    ctx.fillStyle = 'rgba(0,0,0,0.55)';
-    ctx.fillRect(mx, my, mw, mh);
-    ctx.strokeStyle = 'rgba(255,215,0,0.5)';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(mx, my, mw, mh);
-
-    // Disegna i luoghi sulla mini-mappa
-    for (const place of places) {
-      ctx.fillStyle = place.light;
-      ctx.fillRect(
-        mx + place.x * scale,
-        my + place.y * (mh / H),
-        place.w * scale,
-        place.h * (mh / H)
-      );
+    const mw=88, mh=68, mx=W-mw-8, my=8;
+    const sx=mw/W, sy=mh/H;
+    ctx.fillStyle='rgba(0,0,0,0.55)';
+    ctx.fillRect(mx,my,mw,mh);
+    ctx.strokeStyle='rgba(255,215,0,0.5)';
+    ctx.lineWidth=1;
+    ctx.strokeRect(mx,my,mw,mh);
+    for (const pl of places) {
+      ctx.fillStyle=pl.light;
+      ctx.fillRect(mx+pl.x*sx, my+pl.y*sy, pl.w*sx, pl.h*sy);
     }
-
-    // Disegna Papero sulla mini-mappa (puntino giallo)
-    ctx.fillStyle = '#ffd700';
+    ctx.fillStyle='#ffd700';
     ctx.beginPath();
-    ctx.arc(
-      mx + papero.x * scale,
-      my + papero.y * (mh / H),
-      3, 0, Math.PI * 2
-    );
+    ctx.arc(mx+papero.x*sx, my+papero.y*sy, 3.5, 0, Math.PI*2);
     ctx.fill();
+    // Indicatore di direzione
+    ctx.strokeStyle='#ffd700'; ctx.lineWidth=1.5;
+    ctx.beginPath();
+    ctx.moveTo(mx+papero.x*sx, my+papero.y*sy);
+    ctx.lineTo(mx+papero.x*sx+Math.cos(papero.angle)*6, my+papero.y*sy+Math.sin(papero.angle)*6);
+    ctx.stroke();
   }
 
-  // =============================================
-  // GAME LOOP PRINCIPALE
-  // requestAnimationFrame chiama questa funzione
-  // circa 60 volte al secondo, come un flipbook!
-  // =============================================
+  // ===== GAME LOOP (60fps) =====
   function gameLoop() {
-    update(); // aggiorna la logica
-    draw();   // disegna tutto
-    requestAnimationFrame(gameLoop); // chiede al browser di richiamarci al prossimo frame
+    update();
+    draw();
+    requestAnimationFrame(gameLoop);
   }
 
-  // =============================================
-  // AVVIO DEL GIOCO
-  // =============================================
-  updateStatsUI(); // mostra i valori iniziali delle stat
-  gameLoop();      // avvia il loop principale
+  updateStatsUI();
+  gameLoop();
 </script>
 </body>
 </html>
